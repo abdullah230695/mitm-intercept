@@ -636,12 +636,17 @@ try {
   await ui.waitForSelector('#gate[aria-checked="false"]');
   await page.evaluate(() => fetch('/api/profile?logged=1').then((r) => r.text()));
   await ui.waitForFunction(() => document.querySelectorAll('#netList .net-row').length >= 1);
+  await ui.click('#ltNetwork');
+  await ui.locator('#netList .net-row').first().click();
+  await ui.waitForFunction(() => /logged=1/.test(document.querySelector('#topBody').textContent));
   await ui.click('#attachBtn');
   await ui.waitForFunction(() => document.querySelector('#targetText').textContent === 'Not attached');
   await ui.waitForTimeout(300);
+  const leftBehind = await ui.evaluate(() => ['#pane', '#topBody', '#title'].map((q) => document.querySelector(q).textContent).join(''));
   const rowsAfterDetach = await ui.locator('#netList .net-row').count();
   await ui.reload();
   await ui.waitForTimeout(600);
+  check('Detach leaves no request details in the page', leftBehind === '', leftBehind.slice(0, 60));
   check('Detach deletes the request log', rowsAfterDetach === 0 && (await ui.locator('#netList .net-row').count()) === 0);
 
   // 14e) Debugger session lost while the worker restarts: MITM must not re-attach by itself.
@@ -653,6 +658,17 @@ try {
   await ui.waitForFunction(() => /MITM restarted/.test(document.querySelector('#notice').textContent), null, { timeout: 6000 }).catch(() => {});
   check('a lost session is not re-attached after a worker restart', (await ui.locator('#targetText').textContent()) === 'Not attached'
     && /MITM restarted/.test(await ui.locator('#notice').textContent()), await ui.locator('#notice').textContent());
+
+  // 14f) A panel that opens and closes while the worker is still starting must not leave a session.
+  await cdp2.send('ServiceWorker.stopAllWorkers');
+  await ui.evaluate((id) => {
+    const p = chrome.runtime.connect({ name: 'mitm-ui' });
+    p.postMessage({ type: 'hello', tabId: id });
+    p.postMessage({ type: 'attach', tabId: id });
+    p.disconnect();
+  }, pageTabId);
+  await ui.waitForTimeout(1500);
+  check('a panel closed during worker startup leaves no session', (await ui.locator('#targetText').textContent()) === 'Not attached');
   await attachAgain();
 
   // 15) Tab closed → detached status

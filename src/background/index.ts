@@ -245,6 +245,8 @@ async function attach(s: Session, auto = false): Promise<void> {
   await send(s.tabId, 'Network.enable', { maxPostDataSize: 64 * 1024 }).catch(() => undefined);
   await applyFetchPatterns(s);
   await changed(s);
+  // The panel may have closed while the debugger was attaching.
+  if (!portsOf(s.tabId).length) scheduleOrphanCheck(s.tabId);
 }
 
 async function detach(s: Session, reason = 'Detached.'): Promise<void> {
@@ -725,7 +727,8 @@ chrome.runtime.onConnect.addListener((port) => {
   });
   port.onMessage.addListener((msg: UiToWorker) => {
     void ready
-      .then(() => handle(port, msg))
+      // Skip a panel that closed before the worker was ready: it must not start or bind anything.
+      .then(() => (ports.has(port) ? handle(port, msg) : undefined))
       .catch((e) => post(port, { type: 'error', message: errMsg(e) }));
   });
 });

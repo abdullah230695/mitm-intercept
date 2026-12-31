@@ -10,7 +10,7 @@ It uses `chrome.debugger` and the Chrome DevTools Protocol **Fetch** domain, not
 
 Requires Chrome 120 or later. Chromium-based browsers that support Manifest V3 extensions (Edge, Brave) work the same way.
 
-1. **Download** `mitm-<version>.zip` from the [latest release](https://github.com/shaikabdullah-debug/mitm-intercept/releases/latest), under *Assets*.
+1. **Download** `mitm-<version>.zip` from the [latest release](https://github.com/abdullah230695/mitm-intercept/releases/latest), under *Assets*.
 2. **Unzip it** into a folder you'll keep, for example `~/Extensions/mitm-0.5.0`. Chrome loads the extension from this folder every time it starts, so don't delete or move it afterwards.
    - macOS: double-click the zip.
    - Windows: right-click › *Extract All…*
@@ -55,7 +55,7 @@ Removing the extension also deletes its saved per-tab settings.
 ## Build from source
 
 ```bash
-git clone https://github.com/shaikabdullah-debug/mitm-intercept.git
+git clone https://github.com/abdullah230695/mitm-intercept.git
 cd mitm-intercept
 npm install
 npm run build

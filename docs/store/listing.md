@@ -1,9 +1,9 @@
-# Chrome Web Store submission kit: MITM v0.5.2
+# Chrome Web Store submission kit: MITM v0.5.3
 
-Everything to paste into the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole), section by section. Images are in this folder (`docs/store/`). The package is `release/mitm-0.5.2.zip`; run `npm run build` first, then package as described in `docs/release.md`.
+Everything to paste into the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole), section by section. Images are in this folder (`docs/store/`). The package is `release/mitm-0.5.3.zip`; run `npm run build` first, then package as described in `docs/release.md`.
 
 ## Package
-Upload `release/mitm-0.5.2.zip`. It has `manifest.json` at the root, Manifest V3, version 0.5.2.
+Upload `release/mitm-0.5.3.zip`. It has `manifest.json` at the root, Manifest V3, version 0.5.3.
 
 ## Store listing tab
 
@@ -30,11 +30,11 @@ How it works
 MITM uses Chrome's debugger (the DevTools Protocol) on the tab you open it for. It sees fetch and XHR traffic, can edit request and response bodies, and needs no host permissions. Chrome shows a "started debugging this browser" banner while MITM is attached.
 
 Privacy
-Your data stays in your browser. MITM has no servers and no analytics; the only traffic it sends is the requests you forward to the site you are testing. Before it starts, it asks you to agree to a short notice explaining what it reads. Privacy policy: https://github.com/shaikabdullah-debug/mitm-intercept/blob/main/PRIVACY.md
+Your data stays in your browser. MITM has no servers and no analytics; the only traffic involved is the tab's own requests, which go to their original address or to one you enter. Before it starts, it asks you to agree to a short notice explaining what it reads. Privacy policy: https://github.com/abdullah230695/mitm-intercept/blob/main/PRIVACY.md
 
 For developers and testers. Use it only on sites you own or are allowed to test.
 
-Open source (MIT license): https://github.com/shaikabdullah-debug/mitm-intercept
+Open source (MIT license): https://github.com/abdullah230695/mitm-intercept
 ```
 
 **Category:** Developer Tools
@@ -51,8 +51,8 @@ Open source (MIT license): https://github.com/shaikabdullah-debug/mitm-intercept
 
 **Additional fields**
 - Official URL: none, unless you verify a domain in Search Console.
-- Homepage URL: `https://github.com/shaikabdullah-debug/mitm-intercept`
-- Support URL: `https://github.com/shaikabdullah-debug/mitm-intercept/issues`
+- Homepage URL: `https://github.com/abdullah230695/mitm-intercept`
+- Support URL: `https://github.com/abdullah230695/mitm-intercept/issues`
 - Mature content: No.
 
 ## Privacy practices tab
@@ -86,7 +86,7 @@ Leave the rest unticked: health, financial and payment information, personal com
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-**Privacy policy URL:** `https://github.com/shaikabdullah-debug/mitm-intercept/blob/main/PRIVACY.md`
+**Privacy policy URL:** `https://github.com/abdullah230695/mitm-intercept/blob/main/PRIVACY.md`
 
 **Prominent in-product disclosure:** MITM shows a data notice and requires **Agree and start** before it attaches the debugger to any tab. The worker refuses to attach without stored agreement. This meets the July 2026 disclosure update ([announcement](https://developer.chrome.com/blog/cws-policy-updates-2026)).
 

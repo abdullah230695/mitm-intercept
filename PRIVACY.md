@@ -7,7 +7,7 @@ MITM is a Chrome extension for developers and testers. It pauses HTTP(S) request
 ## Summary
 
 - MITM handles the network traffic of the tab you open it for, **only on your device**.
-- MITM **does not collect your data or send it to us or anyone else**. The only traffic it sends is the requests you forward, which go to the site they were addressed to. It has no servers, analytics, tracking, ads or third-party code.
+- MITM reads this data only on your device and **does not send it to us or anyone else**. The only traffic involved is the tab's own requests, which go to their original address or to one you enter. It has no servers, analytics, tracking, ads or third-party code.
 - MITM **does not sell, share or transfer** your data to anyone.
 
 ## What MITM handles, and why
@@ -62,4 +62,4 @@ Use MITM only on sites and systems you own or are allowed to test.
 
 ## Changes and contact
 
-If MITM's data handling changes, this policy and the in-app notice are updated, and MITM asks for your agreement again before handling any traffic. For questions, open an issue at https://github.com/shaikabdullah-debug/mitm-intercept/issues.
+If MITM's data handling changes, this policy and the in-app notice are updated, and MITM asks for your agreement again before handling any traffic. For questions, open an issue at https://github.com/abdullah230695/mitm-intercept/issues.

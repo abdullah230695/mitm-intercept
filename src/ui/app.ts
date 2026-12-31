@@ -103,7 +103,7 @@ root.innerHTML = `
       <div class="consent-actions">
         <button class="btn primary" id="consentAgree">Agree and start</button>
         <button class="btn" id="consentLater">Not now</button>
-        <a class="consent-link" href="https://github.com/shaikabdullah-debug/mitm-intercept/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy policy</a>
+        <a class="consent-link" href="https://github.com/abdullah230695/mitm-intercept/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy policy</a>
       </div>
     </div>
   </div>
@@ -808,6 +808,14 @@ function setActionbar(network: boolean): void {
   for (const id of ['netScopeBtn', 'netHint']) $(id).hidden = !network;
 }
 
+/** Leave no traffic behind in the hidden editor. */
+function clearPanes(): void {
+  pane.replaceChildren();
+  $('topBody').replaceChildren();
+  $('title').textContent = '';
+  $('title').title = '';
+}
+
 function renderEditor(): void {
   if (leftTab === 'network') return renderNetEditor();
   setActionbar(false);
@@ -817,6 +825,8 @@ function renderEditor(): void {
   for (const id of ['editorHead', 'tabs', 'pane', 'actionbar', 'panes']) $(id).hidden = !has;
   if (!has) {
     setSplit(false);
+    clearPanes();
+    rawText = '';
     ph.replaceChildren(
       el('strong', '', selectedId ? 'Loading…' : 'Nothing selected'),
       el('span', '', selectedId ? '' : 'Paused requests and responses open here for editing.'),
@@ -1387,6 +1397,7 @@ function renderNetEditor(): void {
   for (const id of ['editorHead', 'tabs', 'pane', 'actionbar', 'panes']) $(id).hidden = !has;
   if (!n) {
     setSplit(false);
+    clearPanes();
     ph.replaceChildren(
       el('strong', '', 'Select a request'),
       el('span', '', 'Pick a request on the left to see the request and its response. Right-click it, or use ⋯, to add it to scope.'),

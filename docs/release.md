@@ -6,5 +6,5 @@
 - **Contents:** the root layout of `dist/`. MV3, `minimum_chrome_version` 120.
 - **Permissions:** `debugger`, `storage`, `tabs`, `sidePanel`. No host permissions.
 - **Verification:** v0.5.3 was linted, typechecked and packaged, but **the browser suite was not run on it**, and its new checks have never run to completion. The last tested build is v0.5.2: 123/123, plus independent security and QA retests.
-- **Distribution:** *Load unpacked*; no GitHub release exists yet in `abdullah230695/mitm-intercept`. Store submission is prepared (see `docs/store/listing.md`) but not submitted.
+- **Distribution:** *Load unpacked*; [GitHub release v0.5.3](https://github.com/abdullah230695/mitm-intercept/releases/tag/v0.5.3). Store submission is prepared (see `docs/store/listing.md`) but not submitted.
 - **Rollback:** the store only accepts higher version numbers, so going back means uploading the older code under a new version, which is reviewed again. v0.5.1 should not be submitted: it can keep recording after MITM is closed.

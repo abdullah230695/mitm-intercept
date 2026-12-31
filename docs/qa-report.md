@@ -4,7 +4,7 @@
 **Build:** `npm run build` output in `dist/` (the zip digest is in `docs/release.md`)
 **Browser:** Playwright Chromium 140 (`chromium-1187`) in new headless mode, with the unpacked extension loaded
 **Suite:** `tests/e2e.mjs` (`npm run test:e2e`)
-**Result:** 117/117 pass (v0.5.1; v0.5.0 passed 112, v0.4.1 passed 105, v0.4.0 passed 100, v0.3.2 passed 92, v0.3.1 passed 82, v0.3.0 passed 75, v0.2.1 passed 55, v0.2.0 passed 48, v0.1.0 passed the original 32)
+**Result:** 123/123 pass (v0.5.2, 2026-12-31; v0.5.1 passed 117, v0.5.0 passed 112, v0.4.1 passed 105, v0.4.0 passed 100, v0.3.2 passed 92, v0.3.1 passed 82, v0.3.0 passed 75, v0.2.1 passed 55, v0.2.0 passed 48, v0.1.0 passed the original 32)
 
 The UI was driven through the side-panel page, opened in a tab. The test target was `test-server/` on localhost:3000.
 
@@ -159,7 +159,17 @@ The "one tab at a time / Use this tab" checks from v0.4.x are replaced by:
 | The worker refuses to attach before agreement ("Read and agree to MITM's data notice first.") | Pass |
 | "Not now" closes the notice and stays detached | Pass |
 | Attach without agreement shows the notice again | Pass |
-| Agreement is stored (`consent.version` 1) | Pass |
+| Agreement is stored (`consent.version` 1; 2 since v0.5.2) | Pass |
+
+## Added in v0.5.2 (sessions always end, log deletion)
+| Check | Result |
+| --- | --- |
+| With every panel closed after a manual Attach, an in-scope request is not held | Pass |
+| Closing MITM ends a manually attached session | Pass |
+| Closing MITM deletes the request log | Pass |
+| Closing MITM clears `storage.session` | Pass |
+| Detach deletes the request log, in the open panel and in the worker | Pass |
+| A debugger session lost during a worker restart is not re-attached | Pass |
 
 ## Visual review
 

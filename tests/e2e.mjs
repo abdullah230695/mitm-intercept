@@ -79,7 +79,7 @@ try {
   await ui.click('#consentAgree');
   await ui.locator('#consent').waitFor({ state: 'hidden' });
   const consent = await ui.evaluate(() => chrome.storage.local.get('consent'));
-  check('agreement is stored (version 1)', consent.consent?.version === 1, JSON.stringify(consent.consent));
+  check('agreement is stored (version 2)', consent.consent?.version === 2, JSON.stringify(consent.consent));
 
   // Attach + gate
   await ui.click('#attachBtn');
@@ -612,8 +612,48 @@ try {
   await ui.close();
   check('held item released when UI closes', await waitText('#xhrOut', /^200/), (await text('#xhrOut')).slice(0, 20));
   ui = await ctx.newPage();
+  // 14c) A session started with the Attach button also ends when MITM closes: nothing is held,
+  // logged or stored with no panel open.
+  await ui.waitForTimeout(3800);
+  const unattended = await page.evaluate(() => Promise.race([
+    fetch('/api/profile?unattended=1').then((r) => String(r.status)), new Promise((r) => setTimeout(() => r('hung'), 4000))]));
+  check('no panel open: an in-scope request is not held', unattended === '200', unattended);
   await ui.goto(uiUrl);
   await ui.waitForSelector('#gate[aria-checked="true"]');
+  await ui.waitForTimeout(400);
+  check('closing MITM ends a manually attached session', (await ui.locator('#targetText').textContent()) === 'Not attached');
+  check('closing MITM deletes the request log', (await ui.locator('#netList .net-row').count()) === 0);
+  const leftover = await ui.evaluate(() => chrome.storage.session.get('sessions'));
+  check('closing MITM clears session storage', (leftover.sessions ?? []).length === 0, JSON.stringify(leftover).slice(0, 80));
+
+  // 14d) Detach deletes the log, in the open panel and in the worker.
+  const attachAgain = async () => {
+    await ui.click('#attachBtn');
+    await ui.waitForFunction(() => document.querySelector('#targetText').textContent.startsWith('Attached to'));
+  };
+  await attachAgain();
+  await ui.click('#gate');
+  await ui.waitForSelector('#gate[aria-checked="false"]');
+  await page.evaluate(() => fetch('/api/profile?logged=1').then((r) => r.text()));
+  await ui.waitForFunction(() => document.querySelectorAll('#netList .net-row').length >= 1);
+  await ui.click('#attachBtn');
+  await ui.waitForFunction(() => document.querySelector('#targetText').textContent === 'Not attached');
+  await ui.waitForTimeout(300);
+  const rowsAfterDetach = await ui.locator('#netList .net-row').count();
+  await ui.reload();
+  await ui.waitForTimeout(600);
+  check('Detach deletes the request log', rowsAfterDetach === 0 && (await ui.locator('#netList .net-row').count()) === 0);
+
+  // 14e) Debugger session lost while the worker restarts: MITM must not re-attach by itself.
+  await attachAgain();
+  await ui.evaluate((id) => chrome.debugger.detach({ tabId: id }), pageTabId);
+  const cdp2 = await ctx.newCDPSession(ui);
+  await cdp2.send('ServiceWorker.enable');
+  await cdp2.send('ServiceWorker.stopAllWorkers');
+  await ui.waitForFunction(() => /MITM restarted/.test(document.querySelector('#notice').textContent), null, { timeout: 6000 }).catch(() => {});
+  check('a lost session is not re-attached after a worker restart', (await ui.locator('#targetText').textContent()) === 'Not attached'
+    && /MITM restarted/.test(await ui.locator('#notice').textContent()), await ui.locator('#notice').textContent());
+  await attachAgain();
 
   // 15) Tab closed → detached status
   await page.close();

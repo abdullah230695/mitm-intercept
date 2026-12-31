@@ -31,7 +31,6 @@ interface NetRecord extends NetEntry { netId: string }
 interface Session {
   tabId: number;
   attached: boolean;
-  auto: boolean;
   tabTitle?: string;
   tabUrl?: string;
   detachReason?: string;
@@ -63,7 +62,7 @@ function sessionFor(tabId: number): Session {
     // A tab MITM hasn't seen before starts from fresh defaults: nothing carries over.
     const settings = { ...DEFAULT_SETTINGS, ...tabSettings[tabId] };
     s = {
-      tabId, attached: false, auto: false, settings, inScope: makeScope(settings.include, settings.exclude),
+      tabId, attached: false, settings, inScope: makeScope(settings.include, settings.exclude),
       queue: new Map(), net: new Map(), netByRequest: new Map(), netDirty: new Set(),
     };
     sessions.set(tabId, s);
@@ -98,14 +97,14 @@ async function applyFetchPatterns(s: Session): Promise<void> {
 /** Minimal record kept when full items don't fit: enough to release the request after a restart. */
 interface HeldRef { id: string; stage: QueueItem['stage'] }
 interface SavedSession {
-  tabId: number; auto: boolean; tabTitle?: string; tabUrl?: string; queue: QueueItem[]; held: HeldRef[];
+  tabId: number; tabTitle?: string; tabUrl?: string; queue: QueueItem[]; held: HeldRef[];
 }
 
 /** Attached sessions go to storage.session so a worker restart can pick them up again. */
 async function persist(): Promise<void> {
   const attached = [...sessions.values()].filter((s) => s.attached);
   const full: SavedSession[] = attached.map((s) => ({
-    tabId: s.tabId, auto: s.auto, tabTitle: s.tabTitle, tabUrl: s.tabUrl, queue: [...s.queue.values()], held: [],
+    tabId: s.tabId, tabTitle: s.tabTitle, tabUrl: s.tabUrl, queue: [...s.queue.values()], held: [],
   }));
   try {
     await chrome.storage.session.set({ sessions: full });
@@ -132,10 +131,6 @@ async function forgetTab(tabId: number): Promise<void> {
   await persist();
 }
 
-const sameOrigin = (a?: string, b?: string): boolean => {
-  try { return !!a && !!b && new URL(a).origin === new URL(b).origin; } catch { return false; }
-};
-
 async function restore(): Promise<void> {
   // Tab ids don't survive a browser restart: keep settings only for tabs that still exist.
   const local = await chrome.storage.local.get(['tabSettings', 'settings', 'consent']);
@@ -150,7 +145,7 @@ async function restore(): Promise<void> {
   const saved = ((await chrome.storage.session.get('sessions')).sessions ?? []) as SavedSession[];
   for (const sv of saved) {
     const s = sessionFor(sv.tabId);
-    Object.assign(s, { attached: true, auto: sv.auto, tabTitle: sv.tabTitle, tabUrl: sv.tabUrl });
+    Object.assign(s, { attached: true, tabTitle: sv.tabTitle, tabUrl: sv.tabUrl });
     try {
       // If this succeeds we are still attached (the worker restarted but Chrome kept the
       // debugger session), so the paused requestIds in the saved queue are still valid.
@@ -159,16 +154,14 @@ async function restore(): Promise<void> {
       // Items we could not save in full can't be shown again: let them through.
       for (const h of sv.held) await passThrough(s.tabId, h.id, h.stage === 'Response').catch(() => undefined);
     } catch {
-      // Session lost (Chrome resumes paused requests on detach). Re-attach only if the tab
-      // still shows the same site the user chose; never follow it somewhere else.
+      // Session lost (Chrome resumes paused requests on detach). Never re-attach without the
+      // user: they may have cancelled it from the browser banner while the worker was asleep.
       s.attached = false;
-      const tab = await chrome.tabs.get(sv.tabId).catch(() => null);
-      if (!tab || !sameOrigin(tab.url, sv.tabUrl)) {
-        s.detachReason = 'MITM restarted and the tab has moved on. Attach again to keep intercepting.';
-        continue;
-      }
-      await attach(s, sv.auto).catch((e) => { s.detachReason = `Could not re-attach after restart: ${errMsg(e)}`; });
+      await chrome.debugger.detach({ tabId: s.tabId }).catch(() => undefined);
+      s.detachReason = 'MITM restarted and stopped debugging this tab. Attach again to keep intercepting.';
     }
+    // Panels reconnect after a worker restart; if none does, the session must still end.
+    scheduleOrphanCheck(s.tabId);
   }
 }
 
@@ -194,7 +187,7 @@ const portsOf = (tabId: number): chrome.runtime.Port[] => [...ports].filter((p) 
 
 function statusOf(s: Session | undefined, tabId: number | null): Status {
   if (!s) return { tabId, attached: false };
-  return { tabId: s.tabId, attached: s.attached, auto: s.auto, tabTitle: s.tabTitle, tabUrl: s.tabUrl, detachReason: s.detachReason };
+  return { tabId: s.tabId, attached: s.attached, tabTitle: s.tabTitle, tabUrl: s.tabUrl, detachReason: s.detachReason };
 }
 
 function stateMsg(p: chrome.runtime.Port): WorkerToUi {
@@ -227,11 +220,7 @@ async function changed(s: Session): Promise<void> {
 // ---------- attach / detach ----------
 
 async function attach(s: Session, auto = false): Promise<void> {
-  if (s.attached) {
-    // A manual Attach takes ownership of an automatic session, so closing the panel won't detach it.
-    if (!auto && s.auto) { s.auto = false; await changed(s); }
-    return;
-  }
+  if (s.attached) return;
   // Enforced here, not only in the UI: no debugger, so no traffic handled, without consent.
   // Re-read storage: the UI may send attach just before storage.onChanged reaches us.
   if (!consented) consented = ((await chrome.storage.local.get('consent')).consent as { version?: number } | undefined)?.version === CONSENT_VERSION;
@@ -249,7 +238,7 @@ async function attach(s: Session, auto = false): Promise<void> {
   } catch (e) {
     throw new Error(`Could not attach the debugger: ${errMsg(e)}`);
   }
-  Object.assign(s, { attached: true, auto, tabTitle: tab.title, tabUrl: tab.url, detachReason: undefined });
+  Object.assign(s, { attached: true, tabTitle: tab.title, tabUrl: tab.url, detachReason: undefined });
   s.queue.clear();
   netReset(s);
   // Passive request log for the Network tab. Independent of Fetch: it never pauses anything.
@@ -262,9 +251,9 @@ async function detach(s: Session, reason = 'Detached.'): Promise<void> {
   if (!s.attached) return;
   await releaseAll(s, () => true);
   s.attached = false;
-  s.auto = false;
   s.detachReason = reason;
   s.queue.clear();
+  netReset(s); // the privacy policy promises the log is deleted on detach
   await chrome.debugger.detach({ tabId: s.tabId }).catch(() => undefined);
   await changed(s);
 }
@@ -272,11 +261,12 @@ async function detach(s: Session, reason = 'Detached.'): Promise<void> {
 function onDetached(s: Session, reason: string): void {
   // Chrome resumes any still-paused requests itself when the session ends.
   s.queue.clear();
+  netReset(s);
   const why: Record<string, string> = {
     canceled_by_user: 'Debugging was cancelled from the browser banner. Attach again to keep intercepting.',
     target_closed: 'The tab was closed.',
   };
-  Object.assign(s, { attached: false, auto: false, detachReason: why[reason] ?? `Debugger detached (${reason}).` });
+  Object.assign(s, { attached: false, detachReason: why[reason] ?? `Debugger detached (${reason}).` });
   void changed(s);
 }
 
@@ -708,9 +698,9 @@ async function handle(port: chrome.runtime.Port, msg: UiToWorker): Promise<void>
 }
 
 /**
- * When no MITM panel for this tab is open, after a short grace period (a panel reload
- * reconnects within it): an automatic session ends (no lingering banner); a manual one
- * releases what it holds, since nobody can forward it, and keeps recording.
+ * When no MITM panel for this tab is open, the session ends after a short grace period (a
+ * panel reload reconnects within it): held requests are released, the log is deleted and the
+ * debugger detaches. MITM never handles traffic without a panel open, however it was attached.
  */
 function scheduleOrphanCheck(tabId: number): void {
   const s = sessions.get(tabId);
@@ -719,8 +709,7 @@ function scheduleOrphanCheck(tabId: number): void {
   s.orphanTimer = setTimeout(() => {
     void ready.then(async () => {
       if (!s.attached || portsOf(tabId).length) return;
-      if (s.auto) return detach(s, 'MITM was closed, so it stopped debugging the tab.');
-      if (s.queue.size) { await releaseAll(s, () => true); await changed(s); }
+      await detach(s, 'MITM was closed, so it stopped debugging the tab.');
     });
   }, ORPHAN_RELEASE_MS);
 }

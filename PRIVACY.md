@@ -1,21 +1,22 @@
 # MITM privacy policy
 
-_Last updated: 9 December 2026_
+_Last updated: 31 December 2026_
 
 MITM is a Chrome extension for developers and testers. It pauses HTTP(S) requests and responses in a browser tab you choose, so you can inspect, edit, forward or drop them. This policy explains what data MITM handles and what it does with it.
 
 ## Summary
 
 - MITM handles the network traffic of the tab you open it for, **only on your device**.
-- MITM **does not send any data anywhere**. It has no servers, analytics, tracking, ads or third-party code.
+- MITM **does not collect your data or send it to us or anyone else**. The only traffic it sends is the requests you forward, which go to the site they were addressed to. It has no servers, analytics, tracking, ads or third-party code.
 - MITM **does not sell, share or transfer** your data to anyone.
 
 ## What MITM handles, and why
 
 MITM starts only after you agree to its in-app data notice. After that, it attaches Chrome's debugger to a tab only when you open MITM on that tab or click **Attach**. For that tab only, MITM reads:
 
-- **Request and response details:** URLs, methods, status codes and headers. Headers can include cookies and authorization tokens.
-- **Request and response bodies**, for example form data, JSON and files sent or received by the page.
+- **The tab's title and address.**
+- **Request and response details:** URLs, methods, times, status codes and headers. These are logged for the tab's requests whether **Intercept** is on or off. Headers can include cookies and authorization tokens.
+- **Request and response bodies**, for example form data, JSON and files sent or received by the page. These can contain personal information, depending on the site.
 
 MITM uses this data for one purpose only: showing it to you so you can inspect, hold, edit, forward or drop it. It never handles traffic from tabs you haven't opened MITM on.
 
@@ -23,8 +24,10 @@ MITM uses this data for one purpose only: showing it to you so you can inspect, 
 
 | Data | Where | How long |
 | --- | --- | --- |
-| The Network log and held requests (URLs, headers, bodies) | The extension's memory, plus Chrome's session storage while a request is held (so a held request survives an extension restart) | Until you clear the log, detach, close the tab or close the browser. Session storage is cleared when the browser closes. |
-| Your settings for each tab (scope rules, Intercept switch, Requests/Responses toggles) and look (theme, panel sizes) | `chrome.storage.local` on your device | Deleted when you close that tab, or when you remove the extension |
+| The Network log (the newest 500 requests) | The extension's memory | Until you click **Clear**, detach, close MITM or the tab, or close the browser |
+| Held requests and responses (URLs, headers, bodies) | The extension's memory and Chrome's session storage (so they survive an extension restart) | Until you forward or drop them, detach, close MITM or the tab, or close the browser |
+| The attached tab's title and address | The extension's memory and Chrome's session storage | Session storage: until you detach, close MITM or the tab, or close the browser. Memory: until the tab or the browser closes, or Chrome stops the extension's background worker |
+| Your settings for each tab (scope rules, Intercept switch, Requests/Responses toggles) and look (theme, panel sizes) | `chrome.storage.local` on your device | Deleted when you close that tab (if the whole browser closed first, the next time MITM starts), or when you remove the extension |
 | Your agreement to the data notice (version and date) | `chrome.storage.local` on your device | Until you remove the extension |
 
 None of this is synced to your Google account or sent off your device.
@@ -33,17 +36,25 @@ None of this is synced to your Google account or sent off your device.
 
 - **`debugger`:** lets MITM pause, read and change the network traffic of the tab you attach it to. Chrome shows a "started debugging this browser" banner while it is attached.
 - **`storage`:** keeps the settings and data listed above on your device.
-- **`tabs`:** shows the attached tab's title and address, and notices when the tab closes so its data can be deleted.
+- **`tabs`:** shows the attached tab's title and address, and checks that it is a page MITM can work on.
 - **`sidePanel`:** shows MITM's side panel for the tab where you clicked its icon.
 
 MITM requests no host permissions and runs no content scripts in web pages.
 
 ## Your choices
 
-- Click **Detach**, or close MITM, to stop it handling a tab's traffic.
-- Click **Clear** in the Network tab to delete the request log.
+- Click **Detach**, or close every MITM panel for a tab, to stop it handling that tab's traffic. After you close the last panel, it stops within a few seconds.
+- Click **Clear** in the Network tab to delete the request log. Held requests stay until you forward or drop them.
 - Close a tab to delete that tab's settings.
 - Remove the extension (`chrome://extensions` › **Remove**) to delete everything MITM has stored.
+
+## Incognito
+
+MITM does not run in Incognito windows unless you allow it in `chrome://extensions`. If you do, it handles those tabs as described above, and their settings are kept on your device until you close the tab.
+
+## Limited Use
+
+MITM's use of user data complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
 
 ## Responsible use
 

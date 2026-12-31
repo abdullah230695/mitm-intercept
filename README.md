@@ -97,8 +97,7 @@ As soon as MITM is attached, the **Network** tab records every request, whether 
 **Automatic attach rules.**
 - It happens once per panel opening.
 - It quietly skips pages Chrome can't debug, such as `chrome://` pages.
-- When you close every MITM panel, an automatic session detaches after 3 seconds, so Chrome's debugging banner goes away.
-- If you clicked **Attach** yourself, closing the panel only releases held items and the session stays attached.
+- When you close every MITM panel for a tab, MITM releases held items, deletes the log and detaches after 3 seconds, so Chrome's debugging banner goes away. This is the same whether it attached automatically or you clicked **Attach**.
 - After you click **Detach**, MITM stays detached until you open it again.
 
 Chrome shows a "MITM started debugging this browser" banner while attached. That banner is expected.
@@ -223,7 +222,7 @@ Do these in branded Chrome, in the DevTools **MITM** panel, in both the light an
 - Request forward → `Fetch.continueRequest`, sending only what changed. The body goes as base64 `postData`, and `Content-Length` is removed so Chrome derives it from the new body. The request body is read from `postDataEntries` (exact bytes) rather than the lossy `postData` string.
 - Response forward → `Fetch.getResponseBody` returns the **decoded** body, so when you change the body MITM uses `Fetch.fulfillRequest`, drops `Content-Encoding`/`Transfer-Encoding` and sets a fresh `Content-Length`. Unchanged bodies, redirects, 1xx/204/205/304 and `HEAD` go through `Fetch.continueResponse` (with your status and header edits, if any) instead of being fulfilled with an empty body.
 - Network failures that arrive at the response stage are passed on with `Fetch.failRequest` using the same error.
-- Settings live in `chrome.storage.local`. The attached tab and the paused queue live in `chrome.storage.session`. If the service worker restarts while Chrome keeps the debugger session, the queue is restored and the paused items can still be forwarded. If the session was lost, MITM re-attaches.
+- Settings live in `chrome.storage.local`. The attached tab and the paused queue live in `chrome.storage.session`. If the service worker restarts while Chrome keeps the debugger session, the queue is restored and the paused items can still be forwarded. If the session was lost, MITM stays detached until you attach again.
 - The UI (`src/ui/app.ts`) is shared by the DevTools panel and the side panel. It talks to the worker over a `chrome.runtime` port and reconnects automatically if the worker restarts.
 
 ## Chrome Web Store
@@ -236,12 +235,12 @@ The listing copy, privacy-form answers, permission justifications, reviewer inst
 | --- | --- |
 | `debugger` | Attach to the tab you choose and use the DevTools Protocol `Fetch` domain to pause, edit, forward and drop traffic. This is the core of the extension. |
 | `storage` | Remember your settings (`storage.local`) and keep the paused queue and attached tab across service-worker restarts (`storage.session`, cleared when the browser closes). |
-| `tabs` | Show the attached tab's title and URL, list tabs in the side-panel picker, and notice when the attached tab closes. |
+| `tabs` | Show the attached tab's title and URL, and check that the page can be debugged. |
 | `sidePanel` | The side-panel fallback UI, opened from the toolbar button for that tab only (a per-tab panel; there is no window-wide one). |
 
-**No host permissions.** The spec asked for `<all_urls>`, but `chrome.debugger` doesn't need it. Attaching, pausing, reading and fulfilling bodies were all tested without it, so it was removed. Chrome still shows a strong install warning for `debugger` ("Read and change all your data on all websites"), because that is what the debugger can do. MITM only attaches to a tab when you click **Attach**.
+**No host permissions.** The spec asked for `<all_urls>`, but `chrome.debugger` doesn't need it. Attaching, pausing, reading and fulfilling bodies were all tested without it, so it was removed. Chrome still shows a strong install warning for `debugger` ("Read and change all your data on all websites"), because that is what the debugger can do. MITM only attaches to a tab when you open it there or click **Attach**, and only after you agree to its data notice.
 
-MITM has no backend and makes no network requests of its own ([privacy policy](PRIVACY.md)). Intercepted traffic, including cookies and auth headers, stays in your browser. Paused items are kept in `storage.session` (in memory, cleared when the browser closes) only while they are paused. The Network tab's log lives only in the service worker's memory. It is cleared when you attach to a tab, click **Clear** or restart the browser, and is never written to storage.
+MITM has no backend and makes no network requests of its own ([privacy policy](PRIVACY.md)). Intercepted traffic, including cookies and auth headers, stays in your browser. Paused items are kept in `storage.session` (in memory, cleared when the browser closes) only while they are paused. The Network tab's log lives only in the service worker's memory. It is cleared when you attach, detach, close MITM or the tab, click **Clear** or restart the browser, and is never written to storage.
 
 ## Known limitations
 
@@ -281,7 +280,11 @@ Where the spec left a choice open, MITM takes the simplest option:
 - **Timeouts.** The "long-paused" warning appears after 30 seconds and is visual only. MITM never auto-forwards on a timer; the one exception is when every panel is closed (see above).
 - **Response-stage network errors.** These are passed on with `Fetch.failRequest` and never shown in the queue.
 - **Forwarding unchanged items.** An unchanged forward uses `continueRequest`/`continueResponse` with no overrides, so the original bytes and encoding go through untouched. Only an edited response body triggers `fulfillRequest`.
-- **Restart behaviour.** After a service-worker restart, MITM re-attaches only if the tab still shows the same site.
+- **Restart behaviour.** After a service-worker restart, MITM never re-attaches by itself if the debugger session was lost.
 - **Name.** The extension is named **MITM** (the spec said "Intercepto").
 - **Host permissions.** `<all_urls>` was dropped (see Permissions).
 - **Side-panel permission.** `sidePanel` was added because the side-panel fallback requires it.
+
+## License
+
+MITM is open source under the [MIT License](LICENSE).

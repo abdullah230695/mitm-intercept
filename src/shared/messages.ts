@@ -9,7 +9,7 @@ export const PORT_NAME = 'mitm-ui';
  * (Chrome Web Store disclosure policy). Stored as chrome.storage.local `consent: { version, at }`.
  * Bump it when what MITM does with data changes, so users see and agree to the new notice.
  */
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2;
 
 /** 'text' = UTF-8 string the user can edit; 'base64' = binary, edited as base64. */
 export type BodyEncoding = 'text' | 'base64';
@@ -114,8 +114,6 @@ export interface Status {
   tabUrl?: string;
   /** Last reason this tab was detached (banner Cancel, MITM closed, ...). */
   detachReason?: string;
-  /** Attached automatically when a MITM panel opened; detached again when its panels close. */
-  auto?: boolean;
 }
 
 export type UiToWorker =

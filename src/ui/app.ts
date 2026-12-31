@@ -97,7 +97,7 @@ root.innerHTML = `
       <h2 id="consentTitle">Before MITM starts</h2>
       <div id="consentBody">
         <p>MITM works on the tab you open it for. While it is attached, it reads that tab's network traffic: request URLs, headers (including cookies and authorization tokens) and request and response bodies. It needs these so you can inspect, hold, edit, forward or drop them.</p>
-        <p>Everything stays in your browser. MITM sends nothing to any server and has no analytics. It saves only your settings for each tab on this device. The request log lives in memory and is cleared when you close the tab.</p>
+        <p>Everything stays in your browser. MITM sends nothing to any server and has no analytics. It saves your settings for each tab and this agreement on this device. While attached, it keeps the request log in memory, and the tab's title and address and any held requests in temporary browser storage. These are deleted when you detach, or close MITM or the tab.</p>
         <p>Use MITM only on sites you own or are allowed to test.</p>
       </div>
       <div class="consent-actions">
@@ -121,7 +121,7 @@ root.innerHTML = `
         <div class="netbar">
           <input type="search" id="netFilter" spellcheck="false" placeholder="Filter URLs" aria-label="Filter network requests">
           <label class="mini" title="Show only URLs that MITM would intercept"><input type="checkbox" id="netInScope"> In scope</label>
-          <span class="rec" id="netRec" title="MITM records every request while it is attached, whether Intercept is on or off">Not recording</span>
+          <span class="rec" id="netRec" title="MITM records this tab's requests while it is attached, whether Intercept is on or off">Not recording</span>
           <button class="btn ghost" id="netClear" title="Clear the network list">Clear</button>
         </div>
         <ul class="list" id="netList" role="listbox" aria-label="All network requests"></ul>
@@ -1290,6 +1290,7 @@ function onNet(reset: boolean, entries: NetSummary[]): void {
   while (netRows.size > NET_MAX) {
     const oldest = netRows.keys().next().value as string;
     netRows.delete(oldest);
+    netBodies.delete(oldest);
     netLis.get(oldest)?.remove();
     netLis.delete(oldest);
   }
@@ -1313,7 +1314,7 @@ function updateNetMeta(): void {
   empty.hidden = visible > 0;
   if (visible) return;
   let head = 'No requests yet.';
-  let body = 'Use the page. Every request this tab makes shows up here, whether Intercept is on or off.';
+  let body = "Use the page. This tab's requests show up here, whether Intercept is on or off.";
   if (!attachedHere() && !netRows.size) {
     head = 'Not recording.';
     body = 'Attach to a tab to record its requests. Recording runs whether Intercept is on or off.';

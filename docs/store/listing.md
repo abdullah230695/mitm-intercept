@@ -1,9 +1,9 @@
-# Chrome Web Store submission kit: MITM v0.5.1
+# Chrome Web Store submission kit: MITM v0.5.2
 
-Everything to paste into the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole), section by section. Images are in this folder (`docs/store/`). The package is `release/mitm-0.5.1.zip`; run `npm run build` first, then package as described in `docs/release.md`.
+Everything to paste into the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole), section by section. Images are in this folder (`docs/store/`). The package is `release/mitm-0.5.2.zip`; run `npm run build` first, then package as described in `docs/release.md`.
 
 ## Package
-Upload `release/mitm-0.5.1.zip`. It has `manifest.json` at the root, Manifest V3, version 0.5.1.
+Upload `release/mitm-0.5.2.zip`. It has `manifest.json` at the root, Manifest V3, version 0.5.2.
 
 ## Store listing tab
 
@@ -19,9 +19,9 @@ MITM is an intercepting proxy that lives inside Chrome. Pause the HTTP(S) reques
 
 What you can do
 • Hold requests before they are sent, and responses before the page sees them.
-• Edit anything: method, URL, query parameters, headers, form fields, JSON bodies (in a collapsible tree or as text), status codes and response bodies. Compressed and binary bodies are handled for you.
+• Edit the parts that matter: method, URL, query parameters, headers, form fields, JSON bodies (in a collapsible tree or as text), status codes and response bodies. Compressed and binary bodies are handled for you; bodies over 2 MB are passed through unchanged.
 • Forward, drop, forward all or drop all. Keyboard shortcuts: F to forward, D to drop.
-• Network tab: every request the tab makes, held or not, with the request and response side by side, a JSON tree for API responses, and a filter.
+• Network tab: a log of the tab's latest 500 requests, held or not, with the request and response shown together, a JSON tree for API responses, and a filter.
 • Scope: choose which URLs to hold (plain text or regular expressions), or right-click any request to add its host or path.
 • Every tab is independent: its own scope, switches, theme and request log. Several tabs can be intercepted at once.
 • Works in a DevTools panel ("MITM" tab) or a side panel for the current tab. Light and dark themes.
@@ -30,11 +30,11 @@ How it works
 MITM uses Chrome's debugger (the DevTools Protocol) on the tab you open it for. It sees fetch and XHR traffic, can edit request and response bodies, and needs no host permissions. Chrome shows a "started debugging this browser" banner while MITM is attached.
 
 Privacy
-Everything stays in your browser. MITM sends nothing to any server and has no analytics. Before it starts, it asks you to agree to a short notice explaining what it reads. Privacy policy: https://github.com/shaikabdullah-debug/mitm-intercept/blob/main/PRIVACY.md
+Your data stays in your browser. MITM has no servers and no analytics; the only traffic it sends is the requests you forward to the site you are testing. Before it starts, it asks you to agree to a short notice explaining what it reads. Privacy policy: https://github.com/shaikabdullah-debug/mitm-intercept/blob/main/PRIVACY.md
 
 For developers and testers. Use it only on sites you own or are allowed to test.
 
-Open source: https://github.com/shaikabdullah-debug/mitm-intercept
+Open source (MIT license): https://github.com/shaikabdullah-debug/mitm-intercept
 ```
 
 **Category:** Developer Tools
@@ -64,9 +64,9 @@ Open source: https://github.com/shaikabdullah-debug/mitm-intercept
 
 | Permission | Justification |
 | --- | --- |
-| `debugger` | Core feature. MITM attaches the debugger to the single tab the user opens it on, and uses the DevTools Protocol Fetch and Network domains to pause, read, edit, forward or drop that tab's requests and responses, and to list the tab's requests. No other extension API can edit request and response bodies or see fetch/XHR traffic this way. |
-| `storage` | Saves the user's per-tab settings (scope rules, Intercept switch, Requests/Responses toggles), theme and panel sizes, and the user's agreement to the data notice in chrome.storage.local, and keeps held requests in chrome.storage.session so they survive a service-worker restart. Nothing leaves the device. |
-| `tabs` | Shows the attached tab's title and URL, checks that the tab is a page that can be debugged (http, https or file), and deletes a tab's settings and data when it closes. |
+| `debugger` | Core feature. MITM attaches the debugger only to tabs the user opens it on, and uses the DevTools Protocol Fetch and Network domains to pause, read, edit, forward or drop that tab's requests and responses, and to list the tab's requests. No other extension API can pause requests and responses and edit both their bodies. |
+| `storage` | Saves the user's per-tab settings (scope rules, Intercept switch, Requests/Responses toggles), theme and panel sizes, and the user's agreement to the data notice in chrome.storage.local, and keeps held requests and the attached tab's title and URL in chrome.storage.session so they survive a service-worker restart. Nothing leaves the device. |
+| `tabs` | Shows the attached tab's title and URL, checks that the tab is a page that can be debugged (http, https or file). |
 | `sidePanel` | Opens MITM's side panel for the current tab only when the user clicks the toolbar icon. |
 
 **Remote code:** No, I am not using remote code. All JavaScript is bundled in the package, and there is no `eval` and no remote scripts.
@@ -77,7 +77,9 @@ Open source: https://github.com/shaikabdullah-debug/mitm-intercept
 - [x] **Website content**: request and response bodies and headers.
 - [x] **Authentication information**: cookies and authorization headers, which appear in the traffic and are shown for editing.
 
-Leave the rest unticked: personally identifiable, health, financial and payment information, personal communications, and location. MITM doesn't seek these out; they could only appear incidentally inside traffic the user is inspecting. If you'd rather disclose conservatively, also tick **Personally identifiable information**, since form posts can contain names or emails.
+- [x] **Personally identifiable information**: form posts and responses can contain names, emails or usernames.
+
+Leave the rest unticked: health, financial and payment information, personal communications, and location. MITM doesn't seek these out; they could only appear incidentally inside traffic the user is inspecting.
 
 **Certifications:** tick all three. Each is true:
 - I do not sell or transfer user data to third parties, outside of the approved use cases.
@@ -99,8 +101,8 @@ Paste into the dashboard's test-instructions field, if offered:
 ```text
 No account or login is needed.
 1. Open any http(s) page, for example https://httpbin.org/forms/post
-2. Click the MITM toolbar icon. A side panel opens for this tab. Read the data notice and click "Agree and start". MITM attaches (Chrome shows its "started debugging this browser" banner) and the Network tab lists the page's requests.
-3. Turn on the "Intercept" switch (it turns green). Submit the form on the page: the POST request appears under "Intercepted". Open the Params or Body tab, change a value, and click Forward (or press F). httpbin shows the edited value.
+2. Click the MITM toolbar icon. A side panel opens for this tab. Read the data notice and click "Agree and start". MITM attaches (Chrome shows its "started debugging this browser" banner) and starts recording. Reload the page: the Network tab lists its requests.
+3. Turn on the "Intercept" switch (it turns green). Submit the form on the page: the POST request appears under "Intercepted". Open the Params or Body tab, change a value, and click Forward (or press Cmd/Ctrl+Enter). httpbin shows the edited value.
 4. Alternatively open DevTools on the page and use the "MITM" panel; it works the same way for that tab.
 ```
 
